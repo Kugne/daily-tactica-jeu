@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Tactica</title>
+<meta name="description" content="Un défi tactique One Page Rules par jour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --fond: #14181d; --carte: #1f252d; --bord: #3a4452; --texte: #e8ebef; --doux: #a9b1bc; --or: #f2c14e; --bleu: #8fb8ff; --orange: #f0a868; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #101317; color: var(--texte); font-family: Inter, system-ui, sans-serif; }
+#app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: var(--fond); padding: 14px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
+.pix { font-family: 'Press Start 2P', monospace; }
+.titre { font-size: 13px; color: var(--or); letter-spacing: 1px; }
+.entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sous { font-size: 12px; color: var(--doux); text-align: right; }
+.jauges { display: flex; gap: 6px; }
+.jauge { flex: 1; background: var(--carte); border-radius: 6px; padding: 5px 8px; }
+.jauge small { display: block; font-size: 10px; color: var(--doux); text-transform: uppercase; }
+.jauge b { font-size: 14px; }
+.grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #0b0e11; padding: 4px; border-radius: 6px; }
+.zone { position: relative; height: 86px; border-radius: 3px; display: flex; align-items: center; justify-content: center; }
+.zone.obj { outline: 1px dashed #6b5a2a; outline-offset: -3px; }
+.zone.couvert { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 6px, transparent 6px 12px); }
+.zone .tag { position: absolute; top: 4px; left: 5px; font-size: 9px; font-weight: 600; }
+.zone .statut { position: absolute; bottom: 4px; left: 5px; font-size: 10px; font-weight: 700; }
+.pions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.pion { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; font-family: 'Press Start 2P', monospace; }
+.pion.p { width: 36px; height: 32px; border: 2px solid #5b9bff; background: #1d3354; color: #dce8ff; font-size: 8px; }
+.pion.e { width: 34px; height: 34px; border: 2px dashed #e8893a; border-radius: 50%; background: #4a2a14; color: #ffd9b8; font-size: 7px; }
+.pion.joue { opacity: .6; }
+.pion .n { position: absolute; bottom: -7px; right: -7px; background: var(--texte); color: var(--fond); border-radius: 8px; min-width: 15px; height: 15px; font: 700 9px/15px Inter, sans-serif; text-align: center; padding: 0 2px; }
+.pion .s { position: absolute; top: -7px; left: -7px; background: #e8893a; color: var(--fond); border-radius: 3px; height: 14px; padding: 0 3px; font: 700 9px/14px Inter, sans-serif; }
+.legende { display: flex; justify-content: space-between; font-size: 10px; color: var(--doux); }
+.panneau { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 340px; }
+.boite { background: var(--carte); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.defile { flex: 1; overflow-y: auto; }
+.carte { flex: 1; border: 2px solid var(--bord); border-radius: 12px; touch-action: pan-y; user-select: none; }
+.etiquette { font-size: 11px; color: var(--doux); text-transform: uppercase; letter-spacing: .6px; }
+.titre-carte { font-size: 12px; color: var(--or); line-height: 1.5; }
+.texte { font-size: 14px; line-height: 1.45; }
+.petit { font-size: 11px; color: var(--doux); line-height: 1.4; }
+.boutons { display: flex; gap: 8px; }
+button.b { flex: 1; min-height: 48px; border-radius: 8px; border: 2px solid var(--bord); background: var(--carte); color: var(--texte); font: 600 14px Inter, sans-serif; cursor: pointer; padding: 6px 10px; }
+button.b.or { border-color: var(--or); background: #2b2717; color: #f8e3a8; }
+button.b.unite { text-align: left; border-color: #5b9bff; background: #1d3354; display: flex; flex-direction: column; gap: 2px; }
+button.b.unite small { font-size: 11px; color: #b8c7dd; font-weight: 400; }
+button.lien { background: none; border: 1px solid var(--bord); color: #cfd5dc; border-radius: 6px; min-height: 32px; padding: 0 10px; font: 11px Inter, sans-serif; cursor: pointer; }
+.ev { background: var(--fond); border-radius: 6px; padding: 6px 8px; }
+.ev h4 { margin: 0; font-size: 12px; }
+.ev .ligne { margin-top: 4px; font-size: 10px; color: var(--doux); }
+.des { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.de { display: inline-flex; width: 20px; height: 20px; border-radius: 4px; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; animation: roule .45s ease-out both; }
+.de.ok { background: var(--or); color: var(--fond); } .de.ko { background: #2e353e; color: #8a939e; } .de.bonus { border: 2px solid #e8893a; }
+@keyframes roule { 0% { transform: rotate(-200deg) scale(.3); opacity: 0 } 100% { transform: none; opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .de { animation: none; } }
+.res { font-size: 12px; margin-top: 5px; }
+.choix { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 3px 5px; border-radius: 3px; color: #cfd5dc; }
+.choix.moi { background: #2b2717; color: #f8e3a8; } .choix.top { font-weight: 700; }
+.barre { height: 6px; background: #2e353e; border-radius: 3px; overflow: hidden; } .barre i { display: block; height: 100%; background: var(--bleu); }
+.erreur { color: #ffb4a8; font-size: 13px; }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><div class="pix titre">DAILY TACTICA</div><p class="petit">Chargement…</p></main>
+<script src="dt-moteur.js"></script>
+<script>
+"use strict";
+const CONFIG = { url: "https://qszdqcxgldqvrgnkkwjm.supabase.co", cle: "sb_publishable_0eaJnOsHeKb1R1BRDjfiUg_SlSKqtvu" };
+const app = document.getElementById("app");
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---------- Connexion anonyme (un compte par appareil, sans e-mail) ---------- */
+async function session() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem("dt-session") || "null"); } catch (e) {}
+  const maintenant = Date.now() / 1000;
+  if (s && s.expires_at > maintenant + 60) return s;
+  let r;
+  if (s && s.refresh_token) r = await fetch(CONFIG.url + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: CONFIG.cle, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
+  if (!r || !r.ok) r = await fetch(CONFIG.url + "/auth/v1/signup", { method: "POST", headers: { apikey: CONFIG.cle, "Content-Type": "application/json" }, body: JSON.stringify({ data: {} }) });
+  if (!r.ok) throw new Error("Connexion impossible (" + r.status + "). Les connexions anonymes sont-elles activées ?");
+  s = await r.json();
+  s.expires_at = s.expires_at || maintenant + (s.expires_in || 3600);
+  try { localStorage.setItem("dt-session", JSON.stringify(s)); } catch (e) {}
+  return s;
+}
+async function appel(op, extra) {
+  const s = await session();
+  const r = await fetch(CONFIG.url + "/functions/v1/jouer", { method: "POST", headers: { apikey: CONFIG.cle, Authorization: "Bearer " + s.access_token, "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ op }, extra || {})) });
+  const j = await r.json().catch(() => ({ erreur: "Réponse illisible du serveur." }));
+  if (!r.ok) throw new Error(j.erreur || "Erreur " + r.status);
+  return j;
+}
+
+/* ---------- État de l'écran ---------- */
+const E = { vue: null, S: null, phase: "chargement", unite: null, sel: null, bilan: null, calcul: null, erreur: null, envoi: false };
+
+function reconstruire(vue) {
+  const base = DT.charger(vue.scenario.scenario, vue.scenario.factions).S;
+  return Object.assign(base, vue.etat);
+}
+function phaseApres(vue) { return vue.fini ? "resolution" : (vue.segments[vue.actions.length] || []).length ? "resolution" : "choix"; }
+
+async function demarrer() {
+  try { E.vue = await appel("etat"); E.S = reconstruire(E.vue); E.phase = E.vue.fini ? "resolution" : phaseApres(E.vue); }
+  catch (e) { E.erreur = e.message; E.phase = "erreur"; }
+  rendre();
+}
+async function jouer(i) {
+  if (E.envoi) return;
+  E.envoi = true; rendre();
+  try {
+    const dispo = Object.keys(E.vue.options);
+    E.vue = await appel("jouer", { unite: E.unite || dispo[0] || "", index: i });
+    E.S = reconstruire(E.vue); E.unite = null; E.phase = "resolution";
+  } catch (e) { E.erreur = e.message; }
+  E.envoi = false; rendre();
+}
+async function ouvrirBilan() {
+  E.phase = "bilan"; rendre();
+  try { E.bilan = await appel("bilan"); rendre(); calculerSuite(); }
+  catch (e) { E.erreur = e.message; rendre(); }
+}
+
+/* ---------- Débriefing : chances des activations suivantes, calculées ici une fois la graine révélée ---------- */
+function rejouerLocal(graine, actions) {
+  const sc = E.vue.scenario, S = DT.charger(sc.scenario, sc.factions).S, d6 = DT.alea(Number(graine)), snaps = [];
+  let k = 0;
+  while (DT.campActif(S)) {
+    if (DT.campActif(S) === "e") { DT.tourIA(S, d6, null, 12, false); continue; }
+    snaps.push(DT.copier(S));
+    const a = actions[k++];
+    if (!a || a.vide) S.tour++; else DT.executer(S, a, d6, false);
+  }
+  return snaps;
+}
+function reussit(sc) { return E.vue.scenario.scenario.mission.reussite === "plus_que" ? sc.p > sc.e : sc.p >= sc.e; }
+function estimer(snap, a, N, sel) {
+  let ok = 0;
+  for (let i = 1; i <= N; i++) {
+    const T = DT.copier(snap), d6 = DT.alea(i * 7919 + sel * 104729);
+    DT.executer(T, a, d6, false);
+    while (DT.campActif(T)) {
+      if (DT.campActif(T) === "p") { const b = DT.meilleurCoup(T, "p", null, 6); if (b) DT.executer(T, b, d6, false); else T.tour++; }
+      else DT.tourIA(T, d6, null, 6, false);
+    }
+    if (reussit(DT.finRound(T))) ok++;
+  }
+  return ok / N;
+}
+function calculerSuite() {
+  const snaps = rejouerLocal(E.bilan.graine, E.bilan.actions), taches = [];
+  snaps.forEach((sn, k) => { if (k === 0) return; for (const u of DT.disponibles(sn, "p")) DT.options(sn, u.id, null, 12).forEach((a) => taches.push({ k, a })); });
+  E.calcul = { snaps, res: [], fait: 0, total: taches.length };
+  let i = 0;
+  const pas = () => { if (i >= taches.length) { rendre(); return; } const t = taches[i++]; E.calcul.res.push(Object.assign({ taux: estimer(snaps[t.k], t.a, 30, i) }, t)); E.calcul.fait = i; rendre(); setTimeout(pas, 0); };
+  setTimeout(pas, 0);
+}
+
+/* ---------- Rendu ---------- */
+function etiquetteObjectif(S, i, long) {
+  const o = S.objectifs[i];
+  const ici = Object.values(S.unites).filter((u) => DT.enEtat(S, u) && u.r === o.r && u.c === o.c);
+  const p = ici.some((u) => u.camp === "p"), e = ici.some((u) => u.camp === "e");
+  const base = o.camp === "p" ? "À toi" : o.camp === "e" ? "Adversaire" : "Libre";
+  if (E.vue.fini) return base;
+  if (p && e) return "Contesté";
+  if (e && o.camp !== "e") return base + (long ? " (ennemis dessus)" : " · menacé");
+  if (p && o.camp !== "p") return base + (long ? " (tes unités dessus)" : " · occupé");
+  return base;
+}
+function rendreCarte(S) {
+  const fonds = ["#2a2125", "#252a20", "#1c2430"];
+  let h = '<div class="grille">';
+  for (let r = 0; r < S.carte.lignes; r++) for (let c = 0; c < S.carte.colonnes; c++) {
+    const oi = S.objectifs.findIndex((o) => o.r === r && o.c === c), couv = DT.aCouvert(S, { r, c });
+    const st = oi >= 0 ? etiquetteObjectif(S, oi) : "";
+    const coul = st.indexOf(" · ") > 0 || st === "Contesté" ? "var(--or)" : st.startsWith("À toi") ? "var(--bleu)" : st.startsWith("Adversaire") ? "var(--orange)" : "var(--doux)";
+    const nom = S.carte.noms[r + "," + c];
+    h += '<div class="zone' + (oi >= 0 ? " obj" : "") + (couv ? " couvert" : "") + '" style="background-color:' + (couv ? "#2c3328" : fonds[r] || fonds[1]) + '">';
+    h += '<span class="tag" style="color:' + (oi >= 0 ? "var(--or)" : "#9fb59a") + '">' + esc(oi >= 0 ? "OBJECTIF " + S.objectifs[oi].nom : couv ? (nom || "couvert").toUpperCase() + " · couvert" : "") + "</span>";
+    if (oi >= 0) h += '<span class="statut" style="color:' + coul + '">' + esc(st) + "</span>";
+    h += '<div class="pions">';
+    for (const u of Object.values(S.unites).filter((x) => DT.vivant(S, x) && x.r === r && x.c === c)) {
+      h += '<button class="pion ' + u.camp + (u.active ? " joue" : "") + '" data-profil="' + esc(u.id) + '" aria-label="' + esc(u.nom + ", " + DT.figurines(S, u) + " figurines") + '">' + esc(u.id) + '<span class="n">' + DT.figurines(S, u) + "</span>" + (u.shaken ? '<span class="s">S</span>' : "") + "</button>";
+    }
+    h += "</div></div>";
+  }
+  return h + "</div>";
+}
+function rendreDes(des) {
+  const groupes = [];
+  for (const d of des) { const cle = d.e + "|" + (d.att || d.def || d.u) + "|" + (d.arme || ""); let g = groupes[groupes.length - 1]; if (!g || g.cle !== cle) { g = { cle, d, des: [] }; groupes.push(g); } g.des.push(d); }
+  return groupes.map((g) => {
+    const d = g.d, n = g.des.filter((x) => x.ok).length, bonus = g.des.reduce((t, x) => t + (x.bonus || 0), 0);
+    const lab = d.e === "touche" ? "Touches · " + d.att + ", " + d.arme + " (" + d.besoin + "+" + (d.fatigue ? ", Fatigued" : "") + ") : " + (n + bonus) + (bonus ? " dont " + bonus + " en bonus" : "")
+      : d.e === "sauvegarde" ? "Sauvegardes · " + d.def + " (" + d.besoin + "+) : " + n + " bloquée(s)"
+      : d.e === "moral" ? "Moral · " + d.u + " (" + d.besoin + "+" + (d.bonus > 0 ? ", +" + d.bonus : "") + ")" : "Fearless · " + d.u + " (4+)";
+    return '<div class="ligne">' + esc(lab) + '</div><div class="des">' + g.des.map((x, i) => '<span class="de ' + (x.ok ? "ok" : "ko") + (x.bonus ? " bonus" : "") + '" style="animation-delay:' + i * 35 + 'ms">' + x.r + "</span>").join("") + "</div>";
+  }).join("");
+}
+function introCarte(S) {
+  const k = E.vue.actions.length, seg = E.vue.segments[k] || [], dernier = seg.filter((e) => e.camp === "e").slice(-1)[0];
+  const obj = S.objectifs.map((o, i) => o.nom + " " + etiquetteObjectif(S, i, true).toLowerCase()).join(", ");
+  return (k === 0 ? E.vue.scenario.scenario.mission.texte + " " : "") + (dernier ? "L’adversaire a joué : " + S.unites[dernier.id].nom + ", " + dernier.texte.charAt(0).toLowerCase() + dernier.texte.slice(1) + ". " : "") + "Objectifs (pris en fin de round) : " + obj + ".";
+}
+function rendrePanneau(S) {
+  const sc = E.vue.scenario;
+  if (E.sel) {
+    const u = S.unites[E.sel], P = S.profils[u.id];
+    const arme = (w) => w.nombre + "x " + w.nom + " (" + (w.portee ? w.portee + "″, " : "") + "A" + w.attaques + (w.pa ? ", AP(" + w.pa + ")" : "") + (w.speciales.length ? ", " + w.speciales.map((s) => s.nom).join(", ") : "") + ")";
+    return '<div class="boite defile"><div class="entete"><b class="pix titre-carte" style="color:' + (u.camp === "p" ? "var(--bleu)" : "var(--orange)") + '">' + esc(u.nom.toUpperCase()) + '</b><button class="lien" data-fermer>Fermer</button></div>' +
+      "<b>Quality " + P.qualite + "+ · Defense " + P.defense + "+ · " + DT.figurines(S, u) + "/" + P.taille + " figurines" + (P.tough > 1 ? " · Tough(" + P.tough + ")" : "") + "</b>" +
+      '<div class="petit">' + esc((u.shaken ? "Shaken. " : "") + (u.active ? "Déjà activée ce round." : "Pas encore activée ce round.") + (u.bouge ? " A bougé ce round." : "")) + "</div>" +
+      '<div class="texte" style="font-size:12px"><b>Armes :</b> ' + esc(P.armes.map(arme).join(" · ")) + "</div>" +
+      P.regles.map((r) => '<div class="petit"><b style="color:var(--texte)">' + esc(r.nom) + "</b> — " + esc(sc.textes[r.nom] || "") + "</div>").join("") + "</div>";
+  }
+  if (E.phase === "erreur") return '<div class="boite"><p class="erreur">' + esc(E.erreur) + '</p><button class="b" data-recharger>Réessayer</button></div>';
+  if (E.phase === "resolution") {
+    const k = E.vue.actions.length, seg = E.vue.segments[k] || [];
+    const evs = seg.length ? seg.map((e) => '<div class="ev"><h4 style="color:' + (e.camp === "e" ? "var(--orange)" : "var(--bleu)") + '">' + esc(S.unites[e.id].nom + " : " + e.texte) + ".</h4>" + rendreDes(e.des) + (e.resultat.length ? '<div class="res">' + esc(e.resultat.join(" · ")) + "</div>" : "") + "</div>").join("") : '<p class="petit">Rien à signaler.</p>';
+    const lib = E.vue.fini ? "Fin du round : voir le bilan" : k === 0 ? "À toi de jouer" : "Continuer";
+    return '<div class="boite defile">' + evs + '</div><button class="b or" data-' + (E.vue.fini ? "bilan" : "suite") + ">" + esc(lib) + "</button>";
+  }
+  if (E.phase === "choix") {
+    const dispo = Object.keys(E.vue.options), k = E.vue.actions.length;
+    const unite = dispo.length === 1 ? dispo[0] : E.unite;
+    const tag = "Activation " + (k + 1) + "/" + S.activations;
+    if (!dispo.length) return '<div class="boite carte"><div class="etiquette">' + tag + '</div><div class="texte">Aucune de tes unités ne peut agir.</div></div><button class="b or" data-jouer="0">Continuer</button>';
+    if (!unite) return '<div class="boite carte"><div class="etiquette">' + tag + '</div><div class="pix titre-carte">QUI ACTIVES ?</div><div class="texte" style="font-size:13px">' + esc(introCarte(S)) + "</div>" +
+      dispo.map((id) => { const u = S.unites[id]; return '<button class="b unite" data-unite="' + esc(id) + '">' + esc(u.nom) + "<small>" + esc(DT.figurines(S, u) + "/" + S.profils[id].taille + " fig. · " + DT.nomZone(S, u.r, u.c) + (u.shaken ? " · Shaken" : "")) + "</small></button>"; }).join("") + "</div>";
+    const opts = E.vue.options[unite], u = S.unites[unite];
+    return '<div class="boite carte" id="carte"><div class="entete"><span class="etiquette">' + tag + " · " + esc(u.nom) + "</span>" + (dispo.length > 1 ? '<button class="lien" data-changer>Changer d’unité</button>' : "") + "</div>" +
+      '<div class="pix titre-carte">' + esc(u.nom.toUpperCase()) + '</div><div class="texte">' + esc(introCarte(S)) + "</div>" +
+      '<div class="petit" style="margin-top:auto">← ' + esc(opts[0].long) + "</div>" + (opts[1] ? '<div class="petit" style="text-align:right">' + esc(opts[1].long) + " →</div>" : "") + "</div>" +
+      '<div class="boutons"><button class="b" data-jouer="0"' + (E.envoi ? " disabled" : "") + ">← " + esc(opts[0].court) + "</button>" + (opts[1] ? '<button class="b or" data-jouer="1"' + (E.envoi ? " disabled" : "") + ">" + esc(opts[1].court) + " →</button>" : "") + "</div>";
+  }
+  if (E.phase === "bilan") {
+    const sc0 = E.vue.score, ok = E.vue.reussite;
+    let h = '<div class="boite defile"><div class="pix titre-carte">BILAN</div><b style="font-size:16px">' + (ok ? "Mission réussie" : "Mission ratée") + " : " + sc0.p + " objectif(s) contre " + sc0.e + "</b>";
+    if (!E.bilan) return h + '<p class="petit">Chargement du bilan…</p></div>';
+    const B = E.bilan, pc = B.precalcul, cle = (a) => [a.id, a.type, a.cible || "", a.r ?? "", a.c ?? ""].join(":");
+    const moi = cle(B.actions[0] || {}), snaps = E.calcul ? E.calcul.snaps : null, S0 = snaps ? snaps[0] : S;
+    const libelle = (snap, id, a) => snap.unites[id].nom + " · " + DT.decrire(snap, a).court;
+    // Activation 1 : chiffres calculés à l'avance (situation commune à tous)
+    const lignes = pc.choix.filter((c, i) => i < 3 || c.proposee || cle(c.action) === moi);
+    const best = pc.choix[0].taux;
+    h += '<div class="ev"><div class="etiquette">Activation 1 · ' + pc.parties_par_choix + " parties par choix</div>" + lignes.map((c) => '<div class="choix' + (cle(c.action) === moi ? " moi" : "") + (c.taux >= best - 1e-9 ? " top" : "") + '"><span>' + (cle(c.action) === moi ? "▶ " : "") + esc(libelle(S0, c.unite, c.action)) + (c.egaliteAvecMeilleur && c.taux < best ? " (à égalité statistique)" : "") + "</span><span>" + Math.round(c.taux * 100) + " %</span></div>").join("") + "</div>";
+    // Activations suivantes : calculées sur cet appareil
+    if (E.calcul && E.calcul.fait < E.calcul.total) h += '<p class="petit" style="color:var(--or)">Calcul des chances des activations suivantes… ' + Math.round(100 * E.calcul.fait / Math.max(1, E.calcul.total)) + " %</p>";
+    else if (E.calcul) {
+      for (let k = 1; k < E.calcul.snaps.length; k++) {
+        const rows = E.calcul.res.filter((t) => t.k === k).sort((x, y) => y.taux - x.taux);
+        if (!rows.length) continue;
+        const ch = B.actions[k], b = rows[0].taux;
+        h += '<div class="ev"><div class="etiquette">Activation ' + (k + 1) + " · 30 parties par choix</div>" + rows.map((t) => { const m = ch && JSON.stringify(t.a) === JSON.stringify(ch); return '<div class="choix' + (m ? " moi" : "") + (t.taux >= b - 1e-9 ? " top" : "") + '"><span>' + (m ? "▶ " : "") + esc(libelle(E.calcul.snaps[k], t.a.id, t.a)) + "</span><span>" + Math.round(t.taux * 100) + " %</span></div>"; }).join("") + "</div>";
+      }
+    }
+    // Communauté
+    const C = B.communaute, tot = Object.values(C.premierChoix).reduce((t, n) => t + n, 0);
+    h += '<div class="ev"><div class="etiquette">Communauté · ' + C.participants + " participant(s), " + (C.participants ? Math.round(100 * C.reussites / C.participants) : 0) + " % de réussite</div>";
+    if (tot) h += Object.entries(C.premierChoix).sort((x, y) => y[1] - x[1]).map(([k, n]) => { const c = pc.choix.find((x) => cle(x.action) === k); return '<div class="choix' + (k === moi ? " moi" : "") + '"><span>' + esc(c ? libelle(S0, c.unite, c.action) : k) + "</span><span>" + Math.round(100 * n / tot) + " %</span></div>" + '<div class="barre"><i style="width:' + Math.round(100 * n / tot) + '%"></i></div>'; }).join("");
+    h += '<p class="petit">Premier choix des joueurs, sur ' + tot + " participation(s) terminée(s) aujourd’hui.</p></div>";
+    h += '<p class="petit">Hypothèse adverse : l’IA joue « orientée objectifs », avec un coup d’avance, sans connaître tes plans. Chances calculées par simulation (Monte-Carlo) avec le moteur d’OPR Coach (GF 3.6). Simplifications : une zone = 12″, déplacements par zone, un seul round.</p>';
+    return h + "</div>";
+  }
+  return '<p class="petit">Chargement…</p>';
+}
+function rendre() {
+  if (!E.vue) { app.innerHTML = '<div class="pix titre">DAILY TACTICA</div>' + (E.phase === "erreur" ? '<div class="boite"><p class="erreur">' + esc(E.erreur) + '</p><button class="b" data-recharger>Réessayer</button></div>' : '<p class="petit">Chargement du défi du jour…</p>'); return; }
+  const S = E.S, sc = E.vue.scenario.scenario;
+  const fig = (camp) => Object.values(S.unites).filter((u) => u.camp === camp).reduce((t, u) => t + DT.figurines(S, u), 0);
+  const tenus = (camp) => (E.vue.fini ? E.vue.score[camp] : S.objectifs.filter((o) => o.camp === camp).length);
+  app.innerHTML = '<div class="entete"><div class="pix titre">DAILY TACTICA</div><div class="sous">' + esc(E.vue.date.split("-").reverse().join("/")) + "<br>" + esc(sc.titre) + "</div></div>" +
+    '<div class="jauges"><div class="jauge"><small>Objectifs</small><b>Toi ' + tenus("p") + " · Adv. " + tenus("e") + '</b></div><div class="jauge"><small>' + esc(sc.camps.p.nom) + "</small><b>" + fig("p") + ' fig.</b></div><div class="jauge"><small>' + esc(sc.camps.e.nom) + "</small><b>" + fig("e") + " fig.</b></div></div>" +
+    rendreCarte(S) + '<div class="legende"><span>Carrés bleus : toi · ronds orange : adversaire</span><span>Touche une unité</span></div>' +
+    (E.erreur && E.phase !== "erreur" ? '<p class="erreur">' + esc(E.erreur) + "</p>" : "") +
+    '<div class="panneau">' + rendrePanneau(S) + "</div>";
+  brancherGlisser();
+}
+
+/* ---------- Interactions ---------- */
+app.addEventListener("click", (ev) => {
+  const t = ev.target.closest("button"); if (!t) return;
+  E.erreur = E.phase === "erreur" ? E.erreur : null;
+  if (t.dataset.profil) { E.sel = t.dataset.profil; rendre(); }
+  else if ("fermer" in t.dataset) { E.sel = null; rendre(); }
+  else if ("recharger" in t.dataset) { E.phase = "chargement"; E.erreur = null; rendre(); demarrer(); }
+  else if ("suite" in t.dataset) { E.phase = "choix"; rendre(); }
+  else if ("bilan" in t.dataset) ouvrirBilan();
+  else if (t.dataset.unite) { E.unite = t.dataset.unite; rendre(); }
+  else if ("changer" in t.dataset) { E.unite = null; rendre(); }
+  else if (t.dataset.jouer != null) jouer(Number(t.dataset.jouer));
+});
+function brancherGlisser() {
+  const c = document.getElementById("carte"); if (!c) return;
+  let x0 = null, dx = 0;
+  c.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; x0 = e.clientX; dx = 0; c.style.transition = "none"; });
+  c.addEventListener("pointermove", (e) => { if (x0 === null) return; dx = e.clientX - x0; c.style.transform = "translateX(" + dx + "px) rotate(" + dx / 20 + "deg)"; });
+  const fin = () => { if (x0 === null) return; x0 = null; c.style.transition = "transform .2s"; c.style.transform = ""; const n = E.vue.options[Object.keys(E.vue.options).length === 1 ? Object.keys(E.vue.options)[0] : E.unite].length; if (dx > 80) jouer(n > 1 ? 1 : 0); else if (dx < -80) jouer(0); };
+  c.addEventListener("pointerup", fin); c.addEventListener("pointercancel", fin);
+}
+demarrer();
+</script>
+</body>
+</html>
