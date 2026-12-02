@@ -71,6 +71,13 @@ button.lien { background: none; border: 1px solid var(--bord); color: #cfd5dc; b
 const CONFIG = { url: "https://qszdqcxgldqvrgnkkwjm.supabase.co", cle: "sb_publishable_0eaJnOsHeKb1R1BRDjfiUg_SlSKqtvu" };
 const app = document.getElementById("app");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Libellé court d'un pion : l'identifiant s'il est parlant (TRP, WAR…), sinon un sigle tiré du nom (Ultra Veterans → UVE).
+function sigle(S, u) {
+  if (!/^[PE]\d+$/.test(u.id)) return u.id;
+  const brut = (n) => { const m = n.toUpperCase().replace(/[^A-Z ]/g, "").split(/\s+/).filter(Boolean); return m.length >= 3 ? m.slice(0, 3).map((x) => x[0]).join("") : m.length === 2 ? m[0][0] + m[1].slice(0, 2) : (m[0] || "?").slice(0, 3); };
+  const s = brut(u.nom), memes = Object.values(S.unites).filter((x) => x.camp === u.camp && brut(x.nom) === s);
+  return memes.length > 1 ? s.slice(0, 2) + (memes.indexOf(memes.find((x) => x.id === u.id)) + 1) : s;
+}
 
 /* ---------- Connexion anonyme (un compte par appareil, sans e-mail) ---------- */
 async function session() {
@@ -185,7 +192,7 @@ function rendreCarte(S) {
     if (oi >= 0) h += '<span class="statut" style="color:' + coul + '">' + esc(st) + "</span>";
     h += '<div class="pions">';
     for (const u of Object.values(S.unites).filter((x) => DT.vivant(S, x) && x.r === r && x.c === c)) {
-      h += '<button class="pion ' + u.camp + (u.active ? " joue" : "") + '" data-profil="' + esc(u.id) + '" aria-label="' + esc(u.nom + ", " + DT.figurines(S, u) + " figurines") + '">' + esc(u.id) + '<span class="n">' + DT.figurines(S, u) + "</span>" + (u.shaken ? '<span class="s">S</span>' : "") + "</button>";
+      h += '<button class="pion ' + u.camp + (u.active ? " joue" : "") + '" data-profil="' + esc(u.id) + '" aria-label="' + esc(u.nom + ", " + DT.figurines(S, u) + " figurines") + '">' + esc(sigle(S, u)) + '<span class="n">' + DT.figurines(S, u) + "</span>" + (u.shaken ? '<span class="s">S</span>' : "") + "</button>";
     }
     h += "</div></div>";
   }
