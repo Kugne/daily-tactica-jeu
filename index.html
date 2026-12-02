@@ -6,61 +6,72 @@
 <title>Daily Tactica</title>
 <meta name="description" content="Un défi tactique One Page Rules par jour.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root { --fond: #14181d; --carte: #1f252d; --bord: #3a4452; --texte: #e8ebef; --doux: #a9b1bc; --or: #f2c14e; --bleu: #8fb8ff; --orange: #f0a868; }
+/* Habillage « Table de jeu » (piste B, choisie par Adrien le 02/12/2026) : tapis, socles, papier, dés à points. */
+:root { --fond: #1b1712; --carte: #2a241c; --bord: #4a4033; --texte: #efe6d4; --doux: #b5aa94; --or: #f2c94c; --bleu: #8fc1e8; --orange: #e89a6b; --papier: #efe4cc; --encre: #2a2118; }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: #101317; color: var(--texte); font-family: Inter, system-ui, sans-serif; }
-#app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: var(--fond); padding: 14px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
-.pix { font-family: 'Press Start 2P', monospace; }
-.titre { font-size: 13px; color: var(--or); letter-spacing: 1px; }
+html, body { margin: 0; background: #120f0b; color: var(--texte); font-family: Barlow, system-ui, sans-serif; }
+#app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: linear-gradient(180deg, #221e18, #17140f); padding: 14px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
+.pix { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; letter-spacing: .5px; }
+.titre { font-size: 24px; color: var(--or); }
 .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.sous { font-size: 12px; color: var(--doux); text-align: right; }
+.sous { font-size: 12px; color: var(--doux); text-align: right; line-height: 1.35; }
 .jauges { display: flex; gap: 6px; }
-.jauge { flex: 1; background: var(--carte); border-radius: 6px; padding: 5px 8px; }
-.jauge small { display: block; font-size: 10px; color: var(--doux); text-transform: uppercase; }
-.jauge b { font-size: 14px; }
-.grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #0b0e11; padding: 4px; border-radius: 6px; }
-.zone { position: relative; height: 86px; border-radius: 3px; display: flex; align-items: center; justify-content: center; }
-.zone.obj { outline: 1px dashed #6b5a2a; outline-offset: -3px; }
-.zone.couvert { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 6px, transparent 6px 12px); }
-.zone .tag { position: absolute; top: 4px; left: 5px; font-size: 9px; font-weight: 600; }
-.zone .statut { position: absolute; bottom: 4px; left: 5px; font-size: 10px; font-weight: 700; }
-.pions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
-.pion { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; font-family: 'Press Start 2P', monospace; }
-.pion.p { width: 36px; height: 32px; border: 2px solid #5b9bff; background: #1d3354; color: #dce8ff; font-size: 8px; }
-.pion.e { width: 34px; height: 34px; border: 2px dashed #e8893a; border-radius: 50%; background: #4a2a14; color: #ffd9b8; font-size: 7px; }
-.pion.joue { opacity: .6; }
-.pion .n { position: absolute; bottom: -7px; right: -7px; background: var(--texte); color: var(--fond); border-radius: 8px; min-width: 15px; height: 15px; font: 700 9px/15px Inter, sans-serif; text-align: center; padding: 0 2px; }
-.pion .s { position: absolute; top: -7px; left: -7px; background: #e8893a; color: var(--fond); border-radius: 3px; height: 14px; padding: 0 3px; font: 700 9px/14px Inter, sans-serif; }
-.legende { display: flex; justify-content: space-between; font-size: 10px; color: var(--doux); }
+.jauge { flex: 1; background: var(--carte); border: 1px solid var(--bord); border-radius: 4px; padding: 4px 8px; }
+.jauge { min-width: 0; }
+.jauge small { display: block; font: 600 11px 'Barlow Condensed', sans-serif; color: var(--doux); text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jauge b { font: 700 18px 'Barlow Condensed', sans-serif; }
+.grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 30px rgba(0,0,0,.55), 0 2px 0 #0e0c09;
+  background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.05), transparent 40%), radial-gradient(circle at 80% 75%, rgba(0,0,0,.25), transparent 45%), repeating-radial-gradient(circle at 50% 50%, rgba(0,0,0,.05) 0 2px, transparent 2px 5px), #4b4a36; }
+.zone { position: relative; height: 96px; display: flex; align-items: center; justify-content: center; border-right: 1px dashed rgba(239,230,212,.22); border-bottom: 1px dashed rgba(239,230,212,.22); }
+.zone:nth-child(3n) { border-right: none; } .zone:nth-child(n+7) { border-bottom: none; }
+.zone.couvert::before { content: ""; position: absolute; left: 12%; top: 18%; width: 46%; height: 16px; transform: rotate(-8deg); background: repeating-linear-gradient(90deg, #77736a 0 9px, #5f5b53 9px 10px); box-shadow: 2px 3px 0 rgba(0,0,0,.35); }
+.zone.couvert::after { content: ""; position: absolute; right: 14%; bottom: 20%; width: 14px; height: 24px; background: repeating-linear-gradient(0deg, #77736a 0 7px, #5f5b53 7px 8px); box-shadow: 2px 3px 0 rgba(0,0,0,.35); }
+.jeton { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; border: 3px solid #d8d0bd; background: rgba(216,208,189,.14); display: flex; align-items: center; justify-content: center; font: 700 18px 'Barlow Condensed', sans-serif; color: rgba(239,230,212,.85); }
+.jeton.p { border-color: #5f9ccc; background: rgba(95,156,204,.22); } .jeton.e { border-color: #c98a3b; background: rgba(201,138,59,.22); }
+.zone .tag { position: absolute; top: 3px; left: 5px; font: 600 11px 'Barlow Condensed', sans-serif; letter-spacing: .3px; text-shadow: 0 1px 2px #000; z-index: 2; }
+.zone .statut { position: absolute; bottom: 3px; left: 5px; font: 700 12px 'Barlow Condensed', sans-serif; text-shadow: 0 1px 2px #000; z-index: 2; }
+.pions { position: relative; z-index: 1; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.pion { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #16120d; box-shadow: 0 3px 4px rgba(0,0,0,.5); padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font: 700 11px 'Barlow Condensed', sans-serif; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.7); }
+.pion.p { background: radial-gradient(circle at 35% 30%, #6aa8d8, #24506f); } .pion.e { background: radial-gradient(circle at 35% 30%, #cf7444, #7b3516); }
+.pion.joue { filter: saturate(.35) brightness(.8); }
+.pion .n { position: absolute; bottom: -6px; right: -8px; background: var(--papier); color: var(--encre); border-radius: 8px; min-width: 16px; height: 16px; font: 700 10px/16px Barlow, sans-serif; text-align: center; padding: 0 3px; text-shadow: none; }
+.pion .s { position: absolute; top: -7px; left: -8px; background: #e8893a; color: var(--encre); border-radius: 3px; height: 15px; padding: 0 3px; font: 700 10px/15px Barlow, sans-serif; text-shadow: none; }
+.legende { display: flex; justify-content: space-between; font-size: 11px; color: var(--doux); }
 .panneau { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 340px; }
-.boite { background: var(--carte); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+/* Le papier : à l'intérieur, les couleurs passent en encre (les variables se transmettent aux styles en ligne). */
+.boite { --texte: #2a2118; --doux: #6b5a42; --or: #8a6a12; --bleu: #2f5f8a; --orange: #a4471c; background: linear-gradient(180deg, #efe4cc, #e2d4b4); color: var(--encre); border-radius: 4px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 3px 0 #a8946b, 0 8px 18px rgba(0,0,0,.45); }
 .defile { flex: 1; overflow-y: auto; }
-.carte { flex: 1; border: 2px solid var(--bord); border-radius: 12px; touch-action: pan-y; user-select: none; }
-.etiquette { font-size: 11px; color: var(--doux); text-transform: uppercase; letter-spacing: .6px; }
-.titre-carte { font-size: 12px; color: var(--or); line-height: 1.5; }
-.texte { font-size: 14px; line-height: 1.45; }
-.petit { font-size: 11px; color: var(--doux); line-height: 1.4; }
+.carte { flex: 1; touch-action: pan-y; user-select: none; }
+.etiquette { font: 600 13px 'Barlow Condensed', sans-serif; color: #7a6446; text-transform: uppercase; letter-spacing: .8px; }
+.titre-carte { font-size: 22px; line-height: 1.1; color: var(--encre); }
+.texte { font-size: 15px; line-height: 1.4; }
+.petit { font-size: 12px; color: var(--doux); line-height: 1.4; }
 .boutons { display: flex; gap: 8px; }
-button.b { flex: 1; min-height: 48px; border-radius: 8px; border: 2px solid var(--bord); background: var(--carte); color: var(--texte); font: 600 14px Inter, sans-serif; cursor: pointer; padding: 6px 10px; }
-button.b.or { border-color: var(--or); background: #2b2717; color: #f8e3a8; }
-button.b.unite { text-align: left; border-color: #5b9bff; background: #1d3354; display: flex; flex-direction: column; gap: 2px; }
-button.b.unite small { font-size: 11px; color: #b8c7dd; font-weight: 400; }
-button.lien { background: none; border: 1px solid var(--bord); color: #cfd5dc; border-radius: 6px; min-height: 32px; padding: 0 10px; font: 11px Inter, sans-serif; cursor: pointer; }
-.ev { background: var(--fond); border-radius: 6px; padding: 6px 8px; }
-.ev h4 { margin: 0; font-size: 12px; }
-.ev .ligne { margin-top: 4px; font-size: 10px; color: var(--doux); }
-.des { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
-.de { display: inline-flex; width: 20px; height: 20px; border-radius: 4px; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; animation: roule .45s ease-out both; }
-.de.ok { background: var(--or); color: var(--fond); } .de.ko { background: #2e353e; color: #8a939e; } .de.bonus { border: 2px solid #e8893a; }
+button.b { flex: 1; min-height: 52px; border-radius: 4px; border: 2px solid var(--bord); background: var(--carte); color: var(--texte); font: 700 17px 'Barlow Condensed', sans-serif; letter-spacing: .3px; cursor: pointer; padding: 6px 10px; }
+button.b.or { border-color: var(--or); background: var(--or); color: var(--encre); }
+.boite button.b { background: transparent; border-color: var(--encre); color: var(--encre); }
+.boite button.b.or { background: var(--encre); color: var(--papier); }
+button.b.unite { flex: 0 0 auto; text-align: left; border: 2px solid var(--encre); background: var(--encre); color: var(--papier); display: flex; flex-direction: column; gap: 2px; }
+button.b.unite small { font: 500 12px Barlow, sans-serif; color: #c9b993; }
+button.lien { background: none; border: 1px solid currentColor; color: inherit; border-radius: 4px; min-height: 32px; padding: 0 10px; font: 600 12px Barlow, sans-serif; cursor: pointer; }
+.ev { background: rgba(42,33,24,.06); border-left: 3px solid rgba(42,33,24,.35); border-radius: 2px; padding: 6px 8px; }
+.ev h4 { margin: 0; font: 700 15px 'Barlow Condensed', sans-serif; }
+.ev .ligne { margin-top: 5px; font-size: 11px; color: var(--doux); }
+.des { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.de { display: inline-grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 22px; height: 22px; padding: 3px; gap: 1px; border-radius: 5px; background: #faf6ec; border: 1px solid var(--encre); animation: roule .45s ease-out both; }
+.de i { width: 4px; height: 4px; border-radius: 50%; } .de i.on { background: var(--encre); }
+.de.ko { background: #d8ccb0; border-color: #9c8a67; } .de.ko i.on { background: #9c8a67; }
+.de.bonus { box-shadow: 0 0 0 2px #c46a3a; }
 @keyframes roule { 0% { transform: rotate(-200deg) scale(.3); opacity: 0 } 100% { transform: none; opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { .de { animation: none; } }
-.res { font-size: 12px; margin-top: 5px; }
-.choix { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 3px 5px; border-radius: 3px; color: #cfd5dc; }
-.choix.moi { background: #2b2717; color: #f8e3a8; } .choix.top { font-weight: 700; }
-.barre { height: 6px; background: #2e353e; border-radius: 3px; overflow: hidden; } .barre i { display: block; height: 100%; background: var(--bleu); }
-.erreur { color: #ffb4a8; font-size: 13px; }
+.res { font-size: 13px; margin-top: 5px; font-weight: 600; }
+.choix { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 3px 5px; border-radius: 2px; }
+.choix.moi { background: rgba(242,201,76,.35); } .choix.top { font-weight: 700; }
+.barre { height: 6px; background: rgba(42,33,24,.15); border-radius: 3px; overflow: hidden; } .barre i { display: block; height: 100%; background: #2f5f8a; }
+.erreur { color: #a4471c; font-size: 14px; font-weight: 600; }
+.coup { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--orange); } .coup::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #c46a3a; flex: none; }
 </style>
 </head>
 <body>
@@ -180,15 +191,15 @@ function etiquetteObjectif(S, i, long) {
   return base;
 }
 function rendreCarte(S) {
-  const fonds = ["#2a2125", "#252a20", "#1c2430"];
   let h = '<div class="grille">';
   for (let r = 0; r < S.carte.lignes; r++) for (let c = 0; c < S.carte.colonnes; c++) {
     const oi = S.objectifs.findIndex((o) => o.r === r && o.c === c), couv = DT.aCouvert(S, { r, c });
     const st = oi >= 0 ? etiquetteObjectif(S, oi) : "";
     const coul = st.indexOf(" · ") > 0 || st === "Contesté" ? "var(--or)" : st.startsWith("À toi") ? "var(--bleu)" : st.startsWith("Adversaire") ? "var(--orange)" : "var(--doux)";
     const nom = S.carte.noms[r + "," + c];
-    h += '<div class="zone' + (oi >= 0 ? " obj" : "") + (couv ? " couvert" : "") + '" style="background-color:' + (couv ? "#2c3328" : fonds[r] || fonds[1]) + '">';
-    h += '<span class="tag" style="color:' + (oi >= 0 ? "var(--or)" : "#9fb59a") + '">' + esc(oi >= 0 ? "OBJECTIF " + S.objectifs[oi].nom : couv ? (nom || "couvert").toUpperCase() + " · couvert" : "") + "</span>";
+    h += '<div class="zone' + (oi >= 0 ? " obj" : "") + (couv ? " couvert" : "") + '">';
+    if (oi >= 0) h += '<span class="jeton ' + (S.objectifs[oi].camp || "n") + '" aria-hidden="true">' + esc(S.objectifs[oi].nom) + "</span>";
+    h += '<span class="tag" style="color:' + (oi >= 0 ? "var(--or)" : "#d9d2bf") + '">' + esc(oi >= 0 ? "Objectif " + S.objectifs[oi].nom : couv ? (nom || "couvert") + " · couvert" : "") + "</span>";
     if (oi >= 0) h += '<span class="statut" style="color:' + coul + '">' + esc(st) + "</span>";
     h += '<div class="pions">';
     for (const u of Object.values(S.unites).filter((x) => DT.vivant(S, x) && x.r === r && x.c === c)) {
@@ -198,6 +209,8 @@ function rendreCarte(S) {
   }
   return h + "</div>";
 }
+const POINTS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function points(n) { const on = POINTS[n] || []; let h = ""; for (let i = 0; i < 9; i++) h += on.includes(i) ? '<i class="on"></i>' : "<i></i>"; return h; }
 function rendreDes(des) {
   const groupes = [];
   for (const d of des) { const cle = d.e + "|" + (d.att || d.def || d.u) + "|" + (d.arme || ""); let g = groupes[groupes.length - 1]; if (!g || g.cle !== cle) { g = { cle, d, des: [] }; groupes.push(g); } g.des.push(d); }
@@ -206,13 +219,13 @@ function rendreDes(des) {
     const lab = d.e === "touche" ? "Touches · " + d.att + ", " + d.arme + " (" + d.besoin + "+" + (d.fatigue ? ", Fatigued" : "") + ") : " + (n + bonus) + (bonus ? " dont " + bonus + " en bonus" : "")
       : d.e === "sauvegarde" ? "Sauvegardes · " + d.def + " (" + d.besoin + "+) : " + n + " bloquée(s)"
       : d.e === "moral" ? "Moral · " + d.u + " (" + d.besoin + "+" + (d.bonus > 0 ? ", +" + d.bonus : "") + ")" : "Fearless · " + d.u + " (4+)";
-    return '<div class="ligne">' + esc(lab) + '</div><div class="des">' + g.des.map((x, i) => '<span class="de ' + (x.ok ? "ok" : "ko") + (x.bonus ? " bonus" : "") + '" style="animation-delay:' + i * 35 + 'ms">' + x.r + "</span>").join("") + "</div>";
+    return '<div class="ligne">' + esc(lab) + '</div><div class="des">' + g.des.map((x, i) => '<span class="de ' + (x.ok ? "ok" : "ko") + (x.bonus ? " bonus" : "") + '" role="img" aria-label="' + x.r + '" style="animation-delay:' + i * 35 + 'ms">' + points(x.r) + "</span>").join("") + "</div>";
   }).join("");
 }
 function introCarte(S) {
   const k = E.vue.actions.length, seg = E.vue.segments[k] || [], dernier = seg.filter((e) => e.camp === "e").slice(-1)[0];
-  const obj = S.objectifs.map((o, i) => o.nom + " " + etiquetteObjectif(S, i, true).toLowerCase()).join(", ");
-  return (k === 0 ? E.vue.scenario.scenario.mission.texte + " " : "") + (dernier ? "L’adversaire a joué : " + S.unites[dernier.id].nom + ", " + dernier.texte.charAt(0).toLowerCase() + dernier.texte.slice(1) + ". " : "") + "Objectifs (pris en fin de round) : " + obj + ".";
+  // Court : la carte montre déjà qui tient quoi. Le détail des objectifs ne reste que dans l'étiquette d'accessibilité.
+  return (k === 0 ? E.vue.scenario.scenario.mission.texte + " " : "") + (dernier ? "L’adversaire vient de jouer : " + S.unites[dernier.id].nom + ", " + dernier.texte.charAt(0).toLowerCase() + dernier.texte.slice(1) + "." : "");
 }
 function rendrePanneau(S) {
   const sc = E.vue.scenario;
@@ -240,7 +253,7 @@ function rendrePanneau(S) {
     if (!unite) return '<div class="boite carte"><div class="etiquette">' + tag + '</div><div class="pix titre-carte">QUI ACTIVES ?</div><div class="texte" style="font-size:13px">' + esc(introCarte(S)) + "</div>" +
       dispo.map((id) => { const u = S.unites[id]; return '<button class="b unite" data-unite="' + esc(id) + '">' + esc(u.nom) + "<small>" + esc(DT.figurines(S, u) + "/" + S.profils[id].taille + " fig. · " + DT.nomZone(S, u.r, u.c) + (u.shaken ? " · Shaken" : "")) + "</small></button>"; }).join("") + "</div>";
     const opts = E.vue.options[unite], u = S.unites[unite];
-    return '<div class="boite carte" id="carte"><div class="entete"><span class="etiquette">' + tag + " · " + esc(u.nom) + "</span>" + (dispo.length > 1 ? '<button class="lien" data-changer>Changer d’unité</button>' : "") + "</div>" +
+    return '<div class="boite carte" id="carte"><div class="entete"><span class="etiquette">' + tag + "</span>" + (dispo.length > 1 ? '<button class="lien" data-changer>Changer d’unité</button>' : "") + "</div>" +
       '<div class="pix titre-carte">' + esc(u.nom.toUpperCase()) + '</div><div class="texte">' + esc(introCarte(S)) + "</div>" +
       '<div class="petit" style="margin-top:auto">← ' + esc(opts[0].long) + "</div>" + (opts[1] ? '<div class="petit" style="text-align:right">' + esc(opts[1].long) + " →</div>" : "") + "</div>" +
       '<div class="boutons"><button class="b" data-jouer="0"' + (E.envoi ? " disabled" : "") + ">← " + esc(opts[0].court) + "</button>" + (opts[1] ? '<button class="b or" data-jouer="1"' + (E.envoi ? " disabled" : "") + ">" + esc(opts[1].court) + " →</button>" : "") + "</div>";
@@ -282,8 +295,8 @@ function rendre() {
   const fig = (camp) => Object.values(S.unites).filter((u) => u.camp === camp).reduce((t, u) => t + DT.figurines(S, u), 0);
   const tenus = (camp) => (E.vue.fini ? E.vue.score[camp] : S.objectifs.filter((o) => o.camp === camp).length);
   app.innerHTML = '<div class="entete"><div class="pix titre">DAILY TACTICA</div><div class="sous">' + esc(E.vue.date.split("-").reverse().join("/")) + "<br>" + esc(sc.titre) + "</div></div>" +
-    '<div class="jauges"><div class="jauge"><small>Objectifs</small><b>Toi ' + tenus("p") + " · Adv. " + tenus("e") + '</b></div><div class="jauge"><small>' + esc(sc.camps.p.nom) + "</small><b>" + fig("p") + ' fig.</b></div><div class="jauge"><small>' + esc(sc.camps.e.nom) + "</small><b>" + fig("e") + " fig.</b></div></div>" +
-    rendreCarte(S) + '<div class="legende"><span>Carrés bleus : toi · ronds orange : adversaire</span><span>Touche une unité</span></div>' +
+    '<div class="jauges"><div class="jauge"><small>Objectifs</small><b><span style="color:var(--bleu)">' + tenus("p") + '</span> – <span style="color:var(--orange)">' + tenus("e") + '</span></b></div><div class="jauge"><small>' + esc(sc.camps.p.nom) + "</small><b>" + fig("p") + ' fig.</b></div><div class="jauge"><small>' + esc(sc.camps.e.nom) + "</small><b>" + fig("e") + " fig.</b></div></div>" +
+    rendreCarte(S) + '<div class="legende"><span>Socles bleus : toi · socles rouges : adversaire</span><span>Touche une unité</span></div>' +
     (E.erreur && E.phase !== "erreur" ? '<p class="erreur">' + esc(E.erreur) + "</p>" : "") +
     '<div class="panneau">' + rendrePanneau(S) + "</div>";
   brancherGlisser();
