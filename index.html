@@ -77,6 +77,10 @@ button.lien { background: none; border: 1px solid currentColor; color: inherit; 
 .partage { display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 8px 0 4px; border-bottom: 1px dashed rgba(42,33,24,.3); }
 .partage .cases { font-size: 28px; letter-spacing: 4px; text-align: center; }
 .panneau > button.b { flex: 0 0 auto; }
+.aide-btn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--or); background: none; color: var(--or); font: 700 16px 'Barlow Condensed', sans-serif; cursor: pointer; padding: 0; }
+.aide { position: fixed; inset: 0; background: rgba(12,10,7,.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+.aide-carte { width: 100%; max-width: 400px; }
+.points-aide { display: flex; gap: 6px; justify-content: center; } .points-aide i { width: 8px; height: 8px; border-radius: 50%; background: rgba(42,33,24,.25); } .points-aide i.on { background: var(--encre); }
 .coup { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--orange); } .coup::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #c46a3a; flex: none; }
 </style>
 </head>
@@ -120,7 +124,8 @@ async function appel(op, extra) {
 }
 
 /* ---------- État de l'écran ---------- */
-const E = { vue: null, S: null, phase: "chargement", unite: null, sel: null, bilan: null, calcul: null, erreur: null, envoi: false };
+const E = { vue: null, S: null, phase: "chargement", unite: null, sel: null, bilan: null, calcul: null, erreur: null, envoi: false, aide: null };
+try { if (!localStorage.getItem("dt-aide-vue")) E.aide = 0; } catch (e) {}
 
 function reconstruire(vue) {
   const base = DT.charger(vue.scenario.scenario, vue.scenario.factions).S;
@@ -219,6 +224,18 @@ async function partager() {
   } catch (e) { if (e && e.name === "AbortError") return; E.partage = "Copie impossible : sélectionne le texte"; E.erreur = t; }
   rendre();
 }
+
+/* ---------- Comment jouer : trois cartes au premier lancement, puis à la demande (bouton « ? ») ---------- */
+const AIDE = [
+  { titre: "Un défi par jour", texte: "Chaque jour, une fin de partie de One Page Rules (Grimdark Future 3.6). C'est le dernier round : tu as trois activations pour remplir la mission écrite sur la carte. Même défi pour tout le monde, une seule tentative." },
+  { titre: "Lire la table", texte: "Une case fait 12″. Socles bleus : toi ; socles rouges : l'adversaire ; le chiffre, ce sont les figurines restantes. Les jetons A, B, C sont les objectifs : à la fin du round, un objectif est à toi si une de tes unités est dessus sans ennemi (Shaken ne compte pas), ou s'il l'était déjà et que personne ne le conteste. Touche un socle pour voir son profil." },
+  { titre: "Jouer", texte: "Choisis une unité, puis une des deux actions proposées (ou glisse la carte à gauche ou à droite). Rush : une case, sans tirer. Charge : une case, puis corps à corps. Les dés sont de vrais dés : un bon choix peut rater. Le bilan te montre ensuite les chances de chaque choix, calculées sur des milliers de parties." },
+];
+function rendreAide() {
+  const i = E.aide, c = AIDE[i], der = i === AIDE.length - 1;
+  return '<div class="aide" role="dialog" aria-modal="true" aria-label="Comment jouer"><div class="boite aide-carte"><div class="etiquette">Comment jouer · ' + (i + 1) + "/" + AIDE.length + '</div><div class="pix titre-carte">' + esc(c.titre) + '</div><div class="texte">' + esc(c.texte) + '</div><div class="points-aide">' + AIDE.map((x, k) => '<i class="' + (k === i ? "on" : "") + '"></i>').join("") + '</div><div class="boutons">' + (i > 0 ? '<button class="b" data-aide-prec>Retour</button>' : '<button class="b" data-aide-fin>Passer</button>') + '<button class="b or" ' + (der ? "data-aide-fin>C'est parti" : "data-aide-suite>Suivant") + "</button></div></div></div>";
+}
+function fermerAide() { E.aide = null; try { localStorage.setItem("dt-aide-vue", "1"); } catch (e) {} rendre(); }
 
 /* ---------- Rendu ---------- */
 function etiquetteObjectif(S, i, long) {
@@ -381,11 +398,12 @@ function rendre() {
   const S = E.S, sc = E.vue.scenario.scenario;
   const fig = (camp) => Object.values(S.unites).filter((u) => u.camp === camp).reduce((t, u) => t + DT.figurines(S, u), 0);
   const tenus = (camp) => (E.vue.fini ? E.vue.score[camp] : S.objectifs.filter((o) => o.camp === camp).length);
-  app.innerHTML = '<div class="entete"><div class="pix titre">DAILY TACTICA</div><div class="sous">' + esc(E.vue.date.split("-").reverse().join("/")) + "<br>" + esc(sc.titre) + "</div></div>" +
+  app.innerHTML = '<div class="entete"><div style="display:flex;align-items:center;gap:8px"><div class="pix titre">DAILY TACTICA</div><button class="aide-btn" data-aide aria-label="Comment jouer">?</button></div><div class="sous">' + esc(E.vue.date.split("-").reverse().join("/")) + "<br>" + esc(sc.titre) + "</div></div>" +
     '<div class="jauges"><div class="jauge"><small>Objectifs</small><b><span style="color:var(--bleu)">' + tenus("p") + '</span> – <span style="color:var(--orange)">' + tenus("e") + '</span></b></div><div class="jauge"><small>' + esc(sc.camps.p.nom) + "</small><b>" + fig("p") + ' fig.</b></div><div class="jauge"><small>' + esc(sc.camps.e.nom) + "</small><b>" + fig("e") + " fig.</b></div></div>" +
     rendreCarte(S) + '<div class="legende"><span>Socles bleus : toi · socles rouges : adversaire</span><span>Touche une unité</span></div>' +
     (E.erreur && E.phase !== "erreur" ? '<p class="erreur">' + esc(E.erreur) + "</p>" : "") +
     '<div class="panneau">' + rendrePanneau(S) + "</div>";
+  if (E.aide !== null) app.insertAdjacentHTML ? app.insertAdjacentHTML("beforeend", rendreAide()) : (app.innerHTML += rendreAide());
   animerPions(avant);
   brancherGlisser();
 }
@@ -403,6 +421,10 @@ app.addEventListener("click", (ev) => {
   else if ("changer" in t.dataset) { E.unite = null; rendre(); }
   else if (t.dataset.jouer != null) jouer(Number(t.dataset.jouer));
   else if ("partager" in t.dataset) partager();
+  else if ("aideSuite" in t.dataset) { E.aide = Math.min(E.aide + 1, AIDE.length - 1); rendre(); }
+  else if ("aidePrec" in t.dataset) { E.aide = Math.max(E.aide - 1, 0); rendre(); }
+  else if ("aideFin" in t.dataset) fermerAide();
+  else if ("aide" in t.dataset) { E.aide = 0; rendre(); }
 });
 function brancherGlisser() {
   const c = document.getElementById("carte"); if (!c) return;
