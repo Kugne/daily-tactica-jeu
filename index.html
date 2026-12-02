@@ -289,7 +289,28 @@ function rendrePanneau(S) {
   }
   return '<p class="petit">Chargement…</p>';
 }
+/* ---------- Animation des socles : chaque socle glisse de son ancienne case à la nouvelle (technique FLIP),
+ * et tremble s'il a perdu des figurines. Rien ne bouge si l'utilisateur a demandé moins d'animations. ---------- */
+const MOINS_DANIM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function positionsPions() {
+  const out = {};
+  if (!app.querySelectorAll) return out;
+  app.querySelectorAll(".pion[data-profil]").forEach((b) => { const r = b.getBoundingClientRect(), n = b.querySelector(".n"); out[b.dataset.profil] = { x: r.left, y: r.top, n: n ? Number(n.textContent) : 0 }; });
+  return out;
+}
+function animerPions(avant) {
+  if (MOINS_DANIM || !app.querySelectorAll) return;
+  app.querySelectorAll(".pion[data-profil]").forEach((b) => {
+    const a = avant[b.dataset.profil]; if (!a) return;
+    const r = b.getBoundingClientRect(), dx = a.x - r.left, dy = a.y - r.top, n = b.querySelector(".n"), perte = n && Number(n.textContent) < a.n;
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      b.animate([{ transform: "translate(" + dx + "px," + dy + "px) scale(1.15)", zIndex: 5 }, { transform: "translate(0,0) scale(1)" }], { duration: 650, easing: "cubic-bezier(.2,.7,.2,1)" });
+    }
+    if (perte) b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-3px)" }, { transform: "translateX(0)" }], { duration: 380, delay: Math.abs(dx) + Math.abs(dy) > 1 ? 650 : 120 });
+  });
+}
 function rendre() {
+  const avant = positionsPions();
   if (!E.vue) { app.innerHTML = '<div class="pix titre">DAILY TACTICA</div>' + (E.phase === "erreur" ? '<div class="boite"><p class="erreur">' + esc(E.erreur) + '</p><button class="b" data-recharger>Réessayer</button></div>' : '<p class="petit">Chargement du défi du jour…</p>'); return; }
   const S = E.S, sc = E.vue.scenario.scenario;
   const fig = (camp) => Object.values(S.unites).filter((u) => u.camp === camp).reduce((t, u) => t + DT.figurines(S, u), 0);
@@ -299,6 +320,7 @@ function rendre() {
     rendreCarte(S) + '<div class="legende"><span>Socles bleus : toi · socles rouges : adversaire</span><span>Touche une unité</span></div>' +
     (E.erreur && E.phase !== "erreur" ? '<p class="erreur">' + esc(E.erreur) + "</p>" : "") +
     '<div class="panneau">' + rendrePanneau(S) + "</div>";
+  animerPions(avant);
   brancherGlisser();
 }
 
