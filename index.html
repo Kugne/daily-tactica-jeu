@@ -66,11 +66,21 @@ button.lien { background: none; border: 1px solid currentColor; color: inherit; 
 .de.bonus { box-shadow: 0 0 0 2px #c46a3a; }
 @keyframes roule { 0% { transform: rotate(-200deg) scale(.3); opacity: 0 } 100% { transform: none; opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { .de { animation: none; } }
-.res { font-size: 13px; margin-top: 5px; font-weight: 600; }
+.res { font-size: 13px; margin-top: 5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.icos { display: inline-flex; gap: 2px; flex: none; min-width: 18px; } .ico { width: 18px; height: 18px; }
+.ico.mort { color: #2a2118; } .ico.sang { color: #a4271c; } .ico.indemne { color: #4a6b3a; } .ico.shaken { color: #c46a3a; } .ico.reprise { color: #2f5f8a; }
 .choix { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 3px 5px; border-radius: 2px; }
 .choix.moi { background: rgba(242,201,76,.35); } .choix.top { font-weight: 700; }
 .barre { height: 6px; background: rgba(42,33,24,.15); border-radius: 3px; overflow: hidden; } .barre i { display: block; height: 100%; background: #2f5f8a; }
 .erreur { color: #a4471c; font-size: 14px; font-weight: 600; }
+.jets { margin-top: 4px; } .jets summary { cursor: pointer; font: 600 12px Barlow, sans-serif; color: var(--doux); padding: 4px 0; min-height: 28px; }
+.partage { display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 8px 0 4px; border-bottom: 1px dashed rgba(42,33,24,.3); }
+.partage .cases { font-size: 28px; letter-spacing: 4px; text-align: center; }
+.panneau > button.b { flex: 0 0 auto; }
+.aide-btn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--or); background: none; color: var(--or); font: 700 16px 'Barlow Condensed', sans-serif; cursor: pointer; padding: 0; }
+.aide { position: fixed; inset: 0; background: rgba(12,10,7,.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+.aide-carte { width: 100%; max-width: 400px; }
+.points-aide { display: flex; gap: 6px; justify-content: center; } .points-aide i { width: 8px; height: 8px; border-radius: 50%; background: rgba(42,33,24,.25); } .points-aide i.on { background: var(--encre); }
 .coup { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--orange); } .coup::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #c46a3a; flex: none; }
 </style>
 </head>
@@ -114,7 +124,8 @@ async function appel(op, extra) {
 }
 
 /* ---------- État de l'écran ---------- */
-const E = { vue: null, S: null, phase: "chargement", unite: null, sel: null, bilan: null, calcul: null, erreur: null, envoi: false };
+const E = { vue: null, S: null, phase: "chargement", unite: null, sel: null, bilan: null, calcul: null, erreur: null, envoi: false, aide: null };
+try { if (!localStorage.getItem("dt-aide-vue")) E.aide = 0; } catch (e) {}
 
 function reconstruire(vue) {
   const base = DT.charger(vue.scenario.scenario, vue.scenario.factions).S;
@@ -178,6 +189,54 @@ function calculerSuite() {
   setTimeout(pas, 0);
 }
 
+/* ---------- Partage du résultat (façon Wordle) : une case par activation, sans dévoiler les coups ----------
+ * Vert : à 5 points ou moins du meilleur choix proposé ; jaune : à 20 points ou moins ; rouge : au-delà. */
+const ADRESSE_JEU = "https://kugne.github.io/daily-tactica-jeu/";
+function caseQualite(t, best) { const d = best - t; return d <= 0.05 ? "🟩" : d <= 0.2 ? "🟨" : "🟥"; }
+function casesPartage(B, pc, moi, cle) {
+  const proposes = pc.choix.filter((c) => c.proposee), mien = pc.choix.find((c) => cle(c.action) === moi);
+  if (!mien || !proposes.length) return null;
+  const cases = [caseQualite(mien.taux, Math.max(...proposes.map((c) => c.taux)))];
+  if (!E.calcul || E.calcul.fait < E.calcul.total) return null;
+  for (let k = 1; k < E.calcul.snaps.length; k++) {
+    const rows = E.calcul.res.filter((t) => t.k === k), ch = B.actions[k];
+    if (!rows.length || !ch || ch.vide) continue;
+    const m = rows.find((t) => JSON.stringify(t.a) === JSON.stringify(ch));
+    if (m) cases.push(caseQualite(m.taux, Math.max(...rows.map((t) => t.taux))));
+  }
+  return cases;
+}
+function textePartage(cases) {
+  const v = E.vue, d = v.date.split("-").reverse().slice(0, 2).join("/");
+  return "Daily Tactica · " + d + " · " + v.scenario.scenario.titre + "\n" + (v.reussite ? "✅ Mission réussie" : "❌ Mission ratée") + " (" + v.score.p + "–" + v.score.e + ")\n" + cases.join("") + "\n" + ADRESSE_JEU;
+}
+function blocPartage(B, pc, moi, cle) {
+  const cases = casesPartage(B, pc, moi, cle);
+  if (!cases) return '<div class="partage"><button class="b or" disabled>Partage prêt dans un instant…</button></div>';
+  E.textePartage = textePartage(cases);
+  return '<div class="partage"><div class="cases" aria-label="Qualité de tes choix, activation par activation">' + cases.join("") + '</div><button class="b or" data-partager>' + (E.partage || "Partager mon résultat") + '</button><p class="petit">Une case par activation : 🟩 parmi les meilleurs choix, 🟨 correct, 🟥 coûteux. Tes coups restent secrets.</p></div>';
+}
+async function partager() {
+  const t = E.textePartage; if (!t) return;
+  try {
+    if (navigator.share) { await navigator.share({ text: t }); E.partage = "Partagé !"; }
+    else { await navigator.clipboard.writeText(t); E.partage = "Copié : colle-le où tu veux"; }
+  } catch (e) { if (e && e.name === "AbortError") return; E.partage = "Copie impossible : sélectionne le texte"; E.erreur = t; }
+  rendre();
+}
+
+/* ---------- Comment jouer : trois cartes au premier lancement, puis à la demande (bouton « ? ») ---------- */
+const AIDE = [
+  { titre: "Un défi par jour", texte: "Chaque jour, une fin de partie de One Page Rules (Grimdark Future 3.6). C'est le dernier round : tu as trois activations pour remplir la mission écrite sur la carte. Même défi pour tout le monde, une seule tentative." },
+  { titre: "Lire la table", texte: "Une case fait 12″. Socles bleus : toi ; socles rouges : l'adversaire ; le chiffre, ce sont les figurines restantes. Les jetons A, B, C sont les objectifs : à la fin du round, un objectif est à toi si une de tes unités est dessus sans ennemi (Shaken ne compte pas), ou s'il l'était déjà et que personne ne le conteste. Touche un socle pour voir son profil." },
+  { titre: "Jouer", texte: "Choisis une unité, puis une des deux actions proposées (ou glisse la carte à gauche ou à droite). Rush : une case, sans tirer. Charge : une case, puis corps à corps. Les dés sont de vrais dés : un bon choix peut rater. Le bilan te montre ensuite les chances de chaque choix, calculées sur des milliers de parties." },
+];
+function rendreAide() {
+  const i = E.aide, c = AIDE[i], der = i === AIDE.length - 1;
+  return '<div class="aide" role="dialog" aria-modal="true" aria-label="Comment jouer"><div class="boite aide-carte"><div class="etiquette">Comment jouer · ' + (i + 1) + "/" + AIDE.length + '</div><div class="pix titre-carte">' + esc(c.titre) + '</div><div class="texte">' + esc(c.texte) + '</div><div class="points-aide">' + AIDE.map((x, k) => '<i class="' + (k === i ? "on" : "") + '"></i>').join("") + '</div><div class="boutons">' + (i > 0 ? '<button class="b" data-aide-prec>Retour</button>' : '<button class="b" data-aide-fin>Passer</button>') + '<button class="b or" ' + (der ? "data-aide-fin>C'est parti" : "data-aide-suite>Suivant") + "</button></div></div></div>";
+}
+function fermerAide() { E.aide = null; try { localStorage.setItem("dt-aide-vue", "1"); } catch (e) {} rendre(); }
+
 /* ---------- Rendu ---------- */
 function etiquetteObjectif(S, i, long) {
   const o = S.objectifs[i];
@@ -222,6 +281,27 @@ function rendreDes(des) {
     return '<div class="ligne">' + esc(lab) + '</div><div class="des">' + g.des.map((x, i) => '<span class="de ' + (x.ok ? "ok" : "ko") + (x.bonus ? " bonus" : "") + '" role="img" aria-label="' + x.r + '" style="animation-delay:' + i * 35 + 'ms">' + points(x.r) + "</span>").join("") + "</div>";
   }).join("");
 }
+// Le moteur écrit « 1 figurine(s) perdue(s) » ; on accorde pour l'affichage.
+function accorder(t) {
+  return String(t).replace(/\b0 figurine\(s\) perdue\(s\), /g, "aucune perte, ").replace(/\b1 figurine\(s\) perdue\(s\)/g, "1 figurine perdue").replace(/(\d+) figurine\(s\) perdue\(s\)/g, "$1 figurines perdues")
+    .replace(/\b1 restante\(s\)/g, "1 restante").replace(/(\d+) restante\(s\)/g, "$1 restantes");
+}
+// Petites icônes devant chaque résultat : tête de mort (détruite ou en déroute), goutte de sang (pertes),
+// bouclier (aucune perte), point d'exclamation (Shaken), flèche (se reprend). Dessinées en SVG pour être identiques partout.
+const ICONES = {
+  mort: '<svg class="ico mort" viewBox="0 0 16 16" role="img" aria-label="Détruite"><path d="M8 1.3a5.6 5.6 0 0 0-5.6 5.6c0 2 1 3.4 2.2 4.1v2.7h2v-1.4h.8v1.4h1.2v-1.4h.8v1.4h2V11c1.2-.7 2.2-2.1 2.2-4.1A5.6 5.6 0 0 0 8 1.3z" fill="currentColor"/><circle cx="5.7" cy="7.3" r="1.5" fill="#efe4cc"/><circle cx="10.3" cy="7.3" r="1.5" fill="#efe4cc"/><path d="M8 9.2 7.2 10.6h1.6z" fill="#efe4cc"/></svg>',
+  sang: '<svg class="ico sang" viewBox="0 0 16 16" role="img" aria-label="Pertes"><path d="M8 1.2S3.2 6.9 3.2 10.1a4.8 4.8 0 0 0 9.6 0C12.8 6.9 8 1.2 8 1.2z" fill="currentColor"/><path d="M5.6 10.4a2.4 2.4 0 0 0 1.6 2.2" stroke="#efe4cc" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".7"/></svg>',
+  indemne: '<svg class="ico indemne" viewBox="0 0 16 16" role="img" aria-label="Aucune perte"><path d="M8 1.3 2.8 3.3v4.2c0 3.3 2.2 5.8 5.2 7.2 3-1.4 5.2-3.9 5.2-7.2V3.3z" fill="currentColor"/><path d="m5.6 8.1 1.7 1.7 3.2-3.4" stroke="#efe4cc" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  reprise: '<svg class="ico reprise" viewBox="0 0 16 16" role="img" aria-label="Se reprend"><circle cx="8" cy="8" r="6.8" fill="currentColor"/><path d="M8 11.6V4.8M5.2 7.4 8 4.6l2.8 2.8" stroke="#efe4cc" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  shaken: '<svg class="ico shaken" viewBox="0 0 16 16" role="img" aria-label="Shaken"><path d="M8 1.4 15.2 14H.8z" fill="currentColor"/><path d="M8 5.6v4.3" stroke="#efe4cc" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="11.9" r="1" fill="#efe4cc"/></svg>',
+};
+function iconesResultat(r) {
+  const t = String(r);
+  if (/se reprend/.test(t)) return '<span class="icos">' + ICONES.reprise + "</span>";
+  let h = /détruits|mis en déroute/.test(t) ? ICONES.mort : /\b0 figurine\(s\) perdue/.test(t) ? ICONES.indemne : /perdue/.test(t) ? ICONES.sang : "";
+  if (/Shaken/.test(t)) h += ICONES.shaken;
+  return '<span class="icos">' + h + "</span>";
+}
 function introCarte(S) {
   const k = E.vue.actions.length, seg = E.vue.segments[k] || [], dernier = seg.filter((e) => e.camp === "e").slice(-1)[0];
   // Court : la carte montre déjà qui tient quoi. Le détail des objectifs ne reste que dans l'étiquette d'accessibilité.
@@ -241,7 +321,9 @@ function rendrePanneau(S) {
   if (E.phase === "erreur") return '<div class="boite"><p class="erreur">' + esc(E.erreur) + '</p><button class="b" data-recharger>Réessayer</button></div>';
   if (E.phase === "resolution") {
     const k = E.vue.actions.length, seg = E.vue.segments[k] || [];
-    const evs = seg.length ? seg.map((e) => '<div class="ev"><h4 style="color:' + (e.camp === "e" ? "var(--orange)" : "var(--bleu)") + '">' + esc(S.unites[e.id].nom + " : " + e.texte) + ".</h4>" + rendreDes(e.des) + (e.resultat.length ? '<div class="res">' + esc(e.resultat.join(" · ")) + "</div>" : "") + "</div>").join("") : '<p class="petit">Rien à signaler.</p>';
+    const evs = seg.length ? seg.map((e) => '<div class="ev"><h4 style="color:' + (e.camp === "e" ? "var(--orange)" : "var(--bleu)") + '">' + esc(S.unites[e.id].nom + " : " + e.texte) + ".</h4>" +
+      (e.resultat.length ? e.resultat.map((r) => '<div class="res">' + iconesResultat(r) + "<span>" + esc(accorder(r)) + "</span></div>").join("") : "") +
+      (e.des.length ? '<details class="jets"><summary>Voir les jets (' + e.des.length + " dés)</summary>" + rendreDes(e.des) + "</details>" : "") + "</div>").join("") : '<p class="petit">Rien à signaler.</p>';
     const lib = E.vue.fini ? "Fin du round : voir le bilan" : k === 0 ? "À toi de jouer" : "Continuer";
     return '<div class="boite defile">' + evs + '</div><button class="b or" data-' + (E.vue.fini ? "bilan" : "suite") + ">" + esc(lib) + "</button>";
   }
@@ -260,7 +342,7 @@ function rendrePanneau(S) {
   }
   if (E.phase === "bilan") {
     const sc0 = E.vue.score, ok = E.vue.reussite;
-    let h = '<div class="boite defile"><div class="pix titre-carte">BILAN</div><b style="font-size:16px">' + (ok ? "Mission réussie" : "Mission ratée") + " : " + sc0.p + " objectif(s) contre " + sc0.e + "</b>";
+    let h = '<div class="boite defile"><div class="pix titre-carte">BILAN</div><b style="font-size:16px">' + (ok ? "Mission réussie" : "Mission ratée") + " : " + sc0.p + (sc0.p > 1 ? " objectifs" : " objectif") + " contre " + sc0.e + "</b>";
     if (!E.bilan) return h + '<p class="petit">Chargement du bilan…</p></div>';
     const B = E.bilan, pc = B.precalcul, cle = (a) => [a.id, a.type, a.cible || "", a.r ?? "", a.c ?? ""].join(":");
     const moi = cle(B.actions[0] || {}), snaps = E.calcul ? E.calcul.snaps : null, S0 = snaps ? snaps[0] : S;
@@ -268,6 +350,7 @@ function rendrePanneau(S) {
     // Activation 1 : chiffres calculés à l'avance (situation commune à tous)
     const lignes = pc.choix.filter((c, i) => i < 3 || c.proposee || cle(c.action) === moi);
     const best = pc.choix[0].taux;
+    h += blocPartage(B, pc, moi, cle);
     h += '<div class="ev"><div class="etiquette">Activation 1 · ' + pc.parties_par_choix + " parties par choix</div>" + lignes.map((c) => '<div class="choix' + (cle(c.action) === moi ? " moi" : "") + (c.taux >= best - 1e-9 ? " top" : "") + '"><span>' + (cle(c.action) === moi ? "▶ " : "") + esc(libelle(S0, c.unite, c.action)) + (c.egaliteAvecMeilleur && c.taux < best ? " (à égalité statistique)" : "") + "</span><span>" + Math.round(c.taux * 100) + " %</span></div>").join("") + "</div>";
     // Activations suivantes : calculées sur cet appareil
     if (E.calcul && E.calcul.fait < E.calcul.total) h += '<p class="petit" style="color:var(--or)">Calcul des chances des activations suivantes… ' + Math.round(100 * E.calcul.fait / Math.max(1, E.calcul.total)) + " %</p>";
@@ -315,11 +398,12 @@ function rendre() {
   const S = E.S, sc = E.vue.scenario.scenario;
   const fig = (camp) => Object.values(S.unites).filter((u) => u.camp === camp).reduce((t, u) => t + DT.figurines(S, u), 0);
   const tenus = (camp) => (E.vue.fini ? E.vue.score[camp] : S.objectifs.filter((o) => o.camp === camp).length);
-  app.innerHTML = '<div class="entete"><div class="pix titre">DAILY TACTICA</div><div class="sous">' + esc(E.vue.date.split("-").reverse().join("/")) + "<br>" + esc(sc.titre) + "</div></div>" +
+  app.innerHTML = '<div class="entete"><div style="display:flex;align-items:center;gap:8px"><div class="pix titre">DAILY TACTICA</div><button class="aide-btn" data-aide aria-label="Comment jouer">?</button></div><div class="sous">' + esc(E.vue.date.split("-").reverse().join("/")) + "<br>" + esc(sc.titre) + "</div></div>" +
     '<div class="jauges"><div class="jauge"><small>Objectifs</small><b><span style="color:var(--bleu)">' + tenus("p") + '</span> – <span style="color:var(--orange)">' + tenus("e") + '</span></b></div><div class="jauge"><small>' + esc(sc.camps.p.nom) + "</small><b>" + fig("p") + ' fig.</b></div><div class="jauge"><small>' + esc(sc.camps.e.nom) + "</small><b>" + fig("e") + " fig.</b></div></div>" +
     rendreCarte(S) + '<div class="legende"><span>Socles bleus : toi · socles rouges : adversaire</span><span>Touche une unité</span></div>' +
     (E.erreur && E.phase !== "erreur" ? '<p class="erreur">' + esc(E.erreur) + "</p>" : "") +
     '<div class="panneau">' + rendrePanneau(S) + "</div>";
+  if (E.aide !== null) app.insertAdjacentHTML ? app.insertAdjacentHTML("beforeend", rendreAide()) : (app.innerHTML += rendreAide());
   animerPions(avant);
   brancherGlisser();
 }
@@ -336,6 +420,11 @@ app.addEventListener("click", (ev) => {
   else if (t.dataset.unite) { E.unite = t.dataset.unite; rendre(); }
   else if ("changer" in t.dataset) { E.unite = null; rendre(); }
   else if (t.dataset.jouer != null) jouer(Number(t.dataset.jouer));
+  else if ("partager" in t.dataset) partager();
+  else if ("aideSuite" in t.dataset) { E.aide = Math.min(E.aide + 1, AIDE.length - 1); rendre(); }
+  else if ("aidePrec" in t.dataset) { E.aide = Math.max(E.aide - 1, 0); rendre(); }
+  else if ("aideFin" in t.dataset) fermerAide();
+  else if ("aide" in t.dataset) { E.aide = 0; rendre(); }
 });
 function brancherGlisser() {
   const c = document.getElementById("carte"); if (!c) return;
