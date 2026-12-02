@@ -71,6 +71,10 @@ button.lien { background: none; border: 1px solid currentColor; color: inherit; 
 .choix.moi { background: rgba(242,201,76,.35); } .choix.top { font-weight: 700; }
 .barre { height: 6px; background: rgba(42,33,24,.15); border-radius: 3px; overflow: hidden; } .barre i { display: block; height: 100%; background: #2f5f8a; }
 .erreur { color: #a4471c; font-size: 14px; font-weight: 600; }
+.jets { margin-top: 4px; } .jets summary { cursor: pointer; font: 600 12px Barlow, sans-serif; color: var(--doux); padding: 4px 0; min-height: 28px; }
+.partage { display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 8px 0 4px; border-bottom: 1px dashed rgba(42,33,24,.3); }
+.partage .cases { font-size: 28px; letter-spacing: 4px; text-align: center; }
+.panneau > button.b { flex: 0 0 auto; }
 .coup { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--orange); } .coup::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #c46a3a; flex: none; }
 </style>
 </head>
@@ -178,6 +182,42 @@ function calculerSuite() {
   setTimeout(pas, 0);
 }
 
+/* ---------- Partage du résultat (façon Wordle) : une case par activation, sans dévoiler les coups ----------
+ * Vert : à 5 points ou moins du meilleur choix proposé ; jaune : à 20 points ou moins ; rouge : au-delà. */
+const ADRESSE_JEU = "https://kugne.github.io/daily-tactica-jeu/";
+function caseQualite(t, best) { const d = best - t; return d <= 0.05 ? "🟩" : d <= 0.2 ? "🟨" : "🟥"; }
+function casesPartage(B, pc, moi, cle) {
+  const proposes = pc.choix.filter((c) => c.proposee), mien = pc.choix.find((c) => cle(c.action) === moi);
+  if (!mien || !proposes.length) return null;
+  const cases = [caseQualite(mien.taux, Math.max(...proposes.map((c) => c.taux)))];
+  if (!E.calcul || E.calcul.fait < E.calcul.total) return null;
+  for (let k = 1; k < E.calcul.snaps.length; k++) {
+    const rows = E.calcul.res.filter((t) => t.k === k), ch = B.actions[k];
+    if (!rows.length || !ch || ch.vide) continue;
+    const m = rows.find((t) => JSON.stringify(t.a) === JSON.stringify(ch));
+    if (m) cases.push(caseQualite(m.taux, Math.max(...rows.map((t) => t.taux))));
+  }
+  return cases;
+}
+function textePartage(cases) {
+  const v = E.vue, d = v.date.split("-").reverse().slice(0, 2).join("/");
+  return "Daily Tactica · " + d + " · " + v.scenario.scenario.titre + "\n" + (v.reussite ? "✅ Mission réussie" : "❌ Mission ratée") + " (" + v.score.p + "–" + v.score.e + ")\n" + cases.join("") + "\n" + ADRESSE_JEU;
+}
+function blocPartage(B, pc, moi, cle) {
+  const cases = casesPartage(B, pc, moi, cle);
+  if (!cases) return '<div class="partage"><button class="b or" disabled>Partage prêt dans un instant…</button></div>';
+  E.textePartage = textePartage(cases);
+  return '<div class="partage"><div class="cases" aria-label="Qualité de tes choix, activation par activation">' + cases.join("") + '</div><button class="b or" data-partager>' + (E.partage || "Partager mon résultat") + '</button><p class="petit">Une case par activation : 🟩 parmi les meilleurs choix, 🟨 correct, 🟥 coûteux. Tes coups restent secrets.</p></div>';
+}
+async function partager() {
+  const t = E.textePartage; if (!t) return;
+  try {
+    if (navigator.share) { await navigator.share({ text: t }); E.partage = "Partagé !"; }
+    else { await navigator.clipboard.writeText(t); E.partage = "Copié : colle-le où tu veux"; }
+  } catch (e) { if (e && e.name === "AbortError") return; E.partage = "Copie impossible : sélectionne le texte"; E.erreur = t; }
+  rendre();
+}
+
 /* ---------- Rendu ---------- */
 function etiquetteObjectif(S, i, long) {
   const o = S.objectifs[i];
@@ -222,6 +262,11 @@ function rendreDes(des) {
     return '<div class="ligne">' + esc(lab) + '</div><div class="des">' + g.des.map((x, i) => '<span class="de ' + (x.ok ? "ok" : "ko") + (x.bonus ? " bonus" : "") + '" role="img" aria-label="' + x.r + '" style="animation-delay:' + i * 35 + 'ms">' + points(x.r) + "</span>").join("") + "</div>";
   }).join("");
 }
+// Le moteur écrit « 1 figurine(s) perdue(s) » ; on accorde pour l'affichage.
+function accorder(t) {
+  return String(t).replace(/\b0 figurine\(s\) perdue\(s\), /g, "aucune perte, ").replace(/\b1 figurine\(s\) perdue\(s\)/g, "1 figurine perdue").replace(/(\d+) figurine\(s\) perdue\(s\)/g, "$1 figurines perdues")
+    .replace(/\b1 restante\(s\)/g, "1 restante").replace(/(\d+) restante\(s\)/g, "$1 restantes");
+}
 function introCarte(S) {
   const k = E.vue.actions.length, seg = E.vue.segments[k] || [], dernier = seg.filter((e) => e.camp === "e").slice(-1)[0];
   // Court : la carte montre déjà qui tient quoi. Le détail des objectifs ne reste que dans l'étiquette d'accessibilité.
@@ -241,7 +286,9 @@ function rendrePanneau(S) {
   if (E.phase === "erreur") return '<div class="boite"><p class="erreur">' + esc(E.erreur) + '</p><button class="b" data-recharger>Réessayer</button></div>';
   if (E.phase === "resolution") {
     const k = E.vue.actions.length, seg = E.vue.segments[k] || [];
-    const evs = seg.length ? seg.map((e) => '<div class="ev"><h4 style="color:' + (e.camp === "e" ? "var(--orange)" : "var(--bleu)") + '">' + esc(S.unites[e.id].nom + " : " + e.texte) + ".</h4>" + rendreDes(e.des) + (e.resultat.length ? '<div class="res">' + esc(e.resultat.join(" · ")) + "</div>" : "") + "</div>").join("") : '<p class="petit">Rien à signaler.</p>';
+    const evs = seg.length ? seg.map((e) => '<div class="ev"><h4 style="color:' + (e.camp === "e" ? "var(--orange)" : "var(--bleu)") + '">' + esc(S.unites[e.id].nom + " : " + e.texte) + ".</h4>" +
+      (e.resultat.length ? e.resultat.map((r) => '<div class="res">' + esc(accorder(r)) + "</div>").join("") : "") +
+      (e.des.length ? '<details class="jets"><summary>Voir les jets (' + e.des.length + " dés)</summary>" + rendreDes(e.des) + "</details>" : "") + "</div>").join("") : '<p class="petit">Rien à signaler.</p>';
     const lib = E.vue.fini ? "Fin du round : voir le bilan" : k === 0 ? "À toi de jouer" : "Continuer";
     return '<div class="boite defile">' + evs + '</div><button class="b or" data-' + (E.vue.fini ? "bilan" : "suite") + ">" + esc(lib) + "</button>";
   }
@@ -260,7 +307,7 @@ function rendrePanneau(S) {
   }
   if (E.phase === "bilan") {
     const sc0 = E.vue.score, ok = E.vue.reussite;
-    let h = '<div class="boite defile"><div class="pix titre-carte">BILAN</div><b style="font-size:16px">' + (ok ? "Mission réussie" : "Mission ratée") + " : " + sc0.p + " objectif(s) contre " + sc0.e + "</b>";
+    let h = '<div class="boite defile"><div class="pix titre-carte">BILAN</div><b style="font-size:16px">' + (ok ? "Mission réussie" : "Mission ratée") + " : " + sc0.p + (sc0.p > 1 ? " objectifs" : " objectif") + " contre " + sc0.e + "</b>";
     if (!E.bilan) return h + '<p class="petit">Chargement du bilan…</p></div>';
     const B = E.bilan, pc = B.precalcul, cle = (a) => [a.id, a.type, a.cible || "", a.r ?? "", a.c ?? ""].join(":");
     const moi = cle(B.actions[0] || {}), snaps = E.calcul ? E.calcul.snaps : null, S0 = snaps ? snaps[0] : S;
@@ -268,6 +315,7 @@ function rendrePanneau(S) {
     // Activation 1 : chiffres calculés à l'avance (situation commune à tous)
     const lignes = pc.choix.filter((c, i) => i < 3 || c.proposee || cle(c.action) === moi);
     const best = pc.choix[0].taux;
+    h += blocPartage(B, pc, moi, cle);
     h += '<div class="ev"><div class="etiquette">Activation 1 · ' + pc.parties_par_choix + " parties par choix</div>" + lignes.map((c) => '<div class="choix' + (cle(c.action) === moi ? " moi" : "") + (c.taux >= best - 1e-9 ? " top" : "") + '"><span>' + (cle(c.action) === moi ? "▶ " : "") + esc(libelle(S0, c.unite, c.action)) + (c.egaliteAvecMeilleur && c.taux < best ? " (à égalité statistique)" : "") + "</span><span>" + Math.round(c.taux * 100) + " %</span></div>").join("") + "</div>";
     // Activations suivantes : calculées sur cet appareil
     if (E.calcul && E.calcul.fait < E.calcul.total) h += '<p class="petit" style="color:var(--or)">Calcul des chances des activations suivantes… ' + Math.round(100 * E.calcul.fait / Math.max(1, E.calcul.total)) + " %</p>";
@@ -336,6 +384,7 @@ app.addEventListener("click", (ev) => {
   else if (t.dataset.unite) { E.unite = t.dataset.unite; rendre(); }
   else if ("changer" in t.dataset) { E.unite = null; rendre(); }
   else if (t.dataset.jouer != null) jouer(Number(t.dataset.jouer));
+  else if ("partager" in t.dataset) partager();
 });
 function brancherGlisser() {
   const c = document.getElementById("carte"); if (!c) return;
